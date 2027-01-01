@@ -3,6 +3,8 @@ import { mapearComConcorrencia } from './concorrencia'
 
 /** Lançamento de /senadores/despesas_ceaps/{ano} (só os campos usados). */
 export interface DespesaCeaps {
+  /** Identifica o lançamento e o seu documento no portal. */
+  id?: number
   ano: number
   mes: number
   codSenador: number
