@@ -9,7 +9,7 @@ export const URL_SNAPSHOTS = 'https://raw.githubusercontent.com/leeofernandes198
 const urlBase = () => process.env.CEAPS_SNAPSHOTS_URL || URL_SNAPSHOTS
 const REVALIDAR_S = 3600
 
-async function buscarJson(arquivo: string, fetcher: typeof fetch): Promise<unknown> {
+export async function buscarArquivo(arquivo: string, fetcher: typeof fetch): Promise<unknown> {
   try {
     const res = await fetcher(`${urlBase()}/${arquivo}`, { next: { revalidate: REVALIDAR_S } })
     return res.ok ? await res.json() : null
@@ -20,7 +20,7 @@ async function buscarJson(arquivo: string, fetcher: typeof fetch): Promise<unkno
 
 /** Resumo do ano, ou `null` se não existir ou não puder ser lido. */
 export async function buscarSnapshot(ano: number, fetcher: typeof fetch = fetch): Promise<SnapshotCeaps | null> {
-  const s = (await buscarJson(`${ano}.json`, fetcher)) as Partial<SnapshotCeaps> | null
+  const s = (await buscarArquivo(`${ano}.json`, fetcher)) as Partial<SnapshotCeaps> | null
   return s?.versao === 1 && s.ano === ano && typeof s.geradoEm === 'string' && Array.isArray(s.senadores)
     ? (s as SnapshotCeaps)
     : null
@@ -28,18 +28,18 @@ export async function buscarSnapshot(ano: number, fetcher: typeof fetch = fetch)
 
 /** Detalhe por senador do ano, ou `null` se ainda não tiver sido gerado. */
 export async function buscarDetalhe(ano: number, fetcher: typeof fetch = fetch): Promise<DetalheCeaps | null> {
-  const d = (await buscarJson(`detalhe-${ano}.json`, fetcher)) as Partial<DetalheCeaps> | null
+  const d = (await buscarArquivo(`detalhe-${ano}.json`, fetcher)) as Partial<DetalheCeaps> | null
   return d?.versao === 1 && d.ano === ano && d.senadores ? (d as DetalheCeaps) : null
 }
 
 export async function buscarNotas(ano: number, id: number, fetcher: typeof fetch = fetch): Promise<NotasSenador | null> {
-  const n = (await buscarJson(`notas-${ano}-${id}.json`, fetcher)) as Partial<NotasSenador> | null
+  const n = (await buscarArquivo(`notas-${ano}-${id}.json`, fetcher)) as Partial<NotasSenador> | null
   return n?.versao === 1 && n.ano === ano && n.senador === id && Array.isArray(n.notas) ? (n as NotasSenador) : null
 }
 
 /** Anos publicados, do mais recente ao mais antigo; `null` se o índice não puder ser lido. */
 export async function buscarAnosPublicados(fetcher: typeof fetch = fetch): Promise<number[] | null> {
-  const json = (await buscarJson('index.json', fetcher)) as { anos?: unknown } | null
+  const json = (await buscarArquivo('index.json', fetcher)) as { anos?: unknown } | null
   if (!Array.isArray(json?.anos) || !json.anos.every((a) => Number.isInteger(a))) return null
   return [...(json.anos as number[])].sort((a, b) => b - a)
 }

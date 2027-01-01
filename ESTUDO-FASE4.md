@@ -19,7 +19,7 @@ Endpoint: `https://legis.senado.leg.br/dadosabertos/votacao`
 
 - Cada votação traz ementa, identificação da matéria, resultado, totais e o voto de cada senador com partido e UF da época.
 - **Cuidado:** o parâmetro `ano` é o ano da matéria, não o da sessão. Para listar as sessões de um ano, usar `dataInicio` e `dataFim`.
-- Nas votações abertas, o total de "Sim" bate com a contagem dos votos em todos os anos.
+- **Correção:** a API não envia os totais (Sim, Não, Abstenção) das votações abertas, só das secretas. Nas abertas eles são contados nos votos. A versão anterior deste estudo dizia que os totais batiam, mas não havia total para comparar.
 - Nas secretas, o voto aparece como "Votou": não há como saber a posição.
 - Além de Sim, Não e Abstenção há: presente sem registrar voto, obstrução, atividade parlamentar, missão, licenças e não compareceu. Licença e missão não devem ser contadas como falta.
 - Os arquivos passam ou chegam perto do limite de 2 MB do cache do Next: gerar snapshot, como na CEAPS.

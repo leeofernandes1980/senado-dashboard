@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Despesas from '@/components/senadores/Despesas'
 import Historico from '@/components/senadores/Historico'
@@ -52,6 +53,10 @@ export default async function PaginaSenador({
           </p>
         </div>
       </div>
+
+      <Link href={`/senadores/${id}/votacoes`} className="inline-block text-sm font-medium text-blue-700 hover:underline">
+        Como votou no plenário →
+      </Link>
 
       {!escolhido ? (
         <p className="text-gray-600">Não há despesas da cota publicadas para este senador.</p>
