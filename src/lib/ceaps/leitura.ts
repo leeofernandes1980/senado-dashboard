@@ -1,3 +1,4 @@
+import type { DetalheCeaps } from './detalhe'
 import type { SenadorSnapshot, SnapshotCeaps } from './snapshot'
 
 /** Resumos gerados pelo workflow "Resumo anual da CEAPS" na branch `dados-ceaps`. */
@@ -22,6 +23,12 @@ export async function buscarSnapshot(ano: number, fetcher: typeof fetch = fetch)
   return s?.versao === 1 && s.ano === ano && typeof s.geradoEm === 'string' && Array.isArray(s.senadores)
     ? (s as SnapshotCeaps)
     : null
+}
+
+/** Detalhe por senador do ano, ou `null` se ainda não tiver sido gerado. */
+export async function buscarDetalhe(ano: number, fetcher: typeof fetch = fetch): Promise<DetalheCeaps | null> {
+  const d = (await buscarJson(`detalhe-${ano}.json`, fetcher)) as Partial<DetalheCeaps> | null
+  return d?.versao === 1 && d.ano === ano && d.senadores ? (d as DetalheCeaps) : null
 }
 
 /** Anos publicados, do mais recente ao mais antigo; `null` se o índice não puder ser lido. */

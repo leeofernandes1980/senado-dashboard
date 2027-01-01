@@ -58,3 +58,6 @@ next-env.d.ts
 # dados brutos (não versionados)
 *.zip
 *.csv
+
+# dados gerados localmente para teste
+/public/dados-teste/

@@ -66,7 +66,7 @@ export default async function Ranking({ anoPedido, uf, partido }: { anoPedido: n
         {desatualizado(snapshot, atual) && <p className="text-amber-700">Atenção: dados de {ate}.</p>}
       </div>
       {filtros}
-      {linhas.length ? <Tabela linhas={linhas} /> : <p className="py-10 text-center">Nenhum senador com esses filtros.</p>}
+      {linhas.length ? <Tabela linhas={linhas} ano={ano} /> : <p className="py-10 text-center">Nenhum senador com esses filtros.</p>}
     </div>
   )
 }
