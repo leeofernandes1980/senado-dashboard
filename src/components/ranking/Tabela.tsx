@@ -1,6 +1,7 @@
+import Link from 'next/link'
 import { formatarMoeda, SEM_PARTIDO, type LinhaRanking } from '@/lib/ceaps/leitura'
 
-export default function Tabela({ linhas }: { linhas: LinhaRanking[] }) {
+export default function Tabela({ linhas, ano }: { linhas: LinhaRanking[]; ano: number }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
       <table className="w-full text-sm">
@@ -23,7 +24,9 @@ export default function Tabela({ linhas }: { linhas: LinhaRanking[] }) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.foto} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-gray-200 object-cover" />
                   <div>
-                    <span className="font-medium text-gray-800">{s.nome}</span>
+                    <Link href={`/senadores/${s.id}?ano=${ano}`} className="font-medium text-blue-800 hover:underline">
+                      {s.nome}
+                    </Link>
                     <span className="block text-xs text-gray-500 sm:hidden">
                       {s.partido ?? SEM_PARTIDO} · {s.uf}
                     </span>

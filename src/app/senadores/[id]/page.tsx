@@ -1,0 +1,82 @@
+import { notFound } from 'next/navigation'
+import Despesas from '@/components/senadores/Despesas'
+import Historico from '@/components/senadores/Historico'
+import SeletorAno from '@/components/senadores/SeletorAno'
+import { buscarAnosPublicados, buscarDetalhe, buscarSnapshot, formatarData, formatarMoeda } from '@/lib/ceaps/leitura'
+import { buscarEmExercicio, buscarPerfil, fotoSenador } from '@/lib/senado'
+
+export default async function PaginaSenador({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const id = Number((await params).id)
+  if (!Number.isInteger(id) || id <= 0) notFound()
+
+  const publicados = (await buscarAnosPublicados()) ?? []
+  const [resumos, emExercicio, perfil] = await Promise.all([
+    Promise.all(publicados.map((a) => buscarSnapshot(a))),
+    buscarEmExercicio(),
+    buscarPerfil(id),
+  ])
+  const comDespesa = resumos.flatMap((r) => {
+    const senador = r?.senadores.find((s) => s.id === id)
+    return r && senador ? [{ ano: r.ano, geradoEm: r.geradoEm, senador }] : []
+  })
+  const atual = emExercicio?.find((s) => s.id === id)
+
+  if (!atual && comDespesa.length === 0) {
+    // Sem as fontes não dá para afirmar que o senador não existe
+    if (!emExercicio || resumos.some((r) => !r) || publicados.length === 0) {
+      return <p className="p-10 text-center">Perfil temporariamente indisponível.</p>
+    }
+    notFound()
+  }
+
+  const pedido = Number((await searchParams).ano)
+  const escolhido = comDespesa.find((d) => d.ano === pedido) ?? comDespesa[0]
+  const { nome, partido, uf } = atual ?? escolhido.senador
+  const detalhe = escolhido ? await buscarDetalhe(escolhido.ano) : null
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-8">
+      <div className="flex items-center gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={fotoSenador(id)} alt="" className="h-20 w-20 rounded-full bg-gray-200 object-cover" />
+        <div>
+          <h1 className="text-xl font-bold text-gray-800">{nome}</h1>
+          <p className="text-sm text-gray-600">
+            {partido ?? 'Sem informação'} · {uf} · {atual ? 'em exercício' : emExercicio ? 'fora de exercício' : ''}
+          </p>
+        </div>
+      </div>
+
+      {!escolhido ? (
+        <p className="text-gray-600">Não há despesas da cota publicadas para este senador.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm text-gray-500">Despesas da cota (CEAPS) em {escolhido.ano}</p>
+              <p className="text-3xl font-bold text-gray-800">{formatarMoeda(escolhido.senador.total)}</p>
+              <p className="text-xs text-gray-500">
+                {escolhido.senador.lancamentos} lançamentos. Atualizado em {formatarData(escolhido.geradoEm)}. Não
+                indicam irregularidade.
+              </p>
+            </div>
+            <SeletorAno id={id} ano={escolhido.ano} anos={comDespesa.map((d) => d.ano)} />
+          </div>
+          <Despesas porTipo={escolhido.senador.porTipo} detalhe={detalhe?.senadores[id] ?? null} />
+        </>
+      )}
+
+      {perfil ? (
+        <Historico perfil={perfil} />
+      ) : (
+        <p className="text-sm text-gray-600">Mandatos e partidos temporariamente indisponíveis.</p>
+      )}
+    </main>
+  )
+}

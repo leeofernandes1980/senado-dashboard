@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { gerarDetalhe } from '../../src/lib/ceaps/detalhe'
 import { lerCadastro, type RespostaMandatos } from '../../src/lib/ceaps/cadastro'
 import { comRepeticao, ErroHttp, lerRetryAfter } from '../../src/lib/ceaps/repeticao'
 import {
@@ -17,6 +18,7 @@ import {
   API_LEGIS,
   gerarSnapshot,
   validarSnapshot,
+  type DespesaCeaps,
 } from '../../src/lib/ceaps/snapshot'
 
 /** A lista de um ano tem até 10 MB e já levou 12 s. */
@@ -76,8 +78,9 @@ async function main() {
     const arquivo = join(saida, `${ano}.json`)
     const existeAnterior = existsSync(arquivo)
     try {
+      let despesas: unknown
       const snapshot = await gerarSnapshot(ano, {
-        buscarDespesas: (a) => buscarJson(`${API_ADM}/senadores/despesas_ceaps/${a}`),
+        buscarDespesas: async (a) => (despesas = await buscarJson(`${API_ADM}/senadores/despesas_ceaps/${a}`)),
         buscarCadastro: async (id, data) => lerCadastro((await buscarMandatos(id)) as RespostaMandatos, data),
       })
       if (aindaSemDados(snapshot, { anoAtual, mesAtual, existeAnterior })) {
@@ -85,6 +88,9 @@ async function main() {
         continue
       }
       validarSnapshot(snapshot, anoAtual, existeAnterior ? JSON.parse(readFileSync(arquivo, 'utf8')) : undefined)
+      // `gerarSnapshot` já conferiu o formato das despesas
+      const detalhe = JSON.stringify(gerarDetalhe(snapshot, despesas as DespesaCeaps[])) + '\n'
+      writeFileSync(join(saida, `detalhe-${ano}.json`), detalhe)
       writeFileSync(arquivo, JSON.stringify(snapshot) + '\n')
       const total = snapshot.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
       console.log(

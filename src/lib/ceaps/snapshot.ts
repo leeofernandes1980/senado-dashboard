@@ -9,6 +9,7 @@ export interface DespesaCeaps {
   /** A API manda `null` em parte dos lançamentos de 2023 em diante. */
   tipoDespesa: string | null
   cpfCnpj: string | null
+  fornecedor?: string | null
   documento: string | null
   data: string | null
   detalhamento: string | null
