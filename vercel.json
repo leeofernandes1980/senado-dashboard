@@ -3,7 +3,7 @@
   "regions": ["gru1"],
   "git": {
     "deploymentEnabled": {
-      "dados-ranking": false
+      "dados-ceaps": false
     }
   }
 }

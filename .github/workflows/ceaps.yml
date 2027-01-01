@@ -1,0 +1,146 @@
+name: Resumo anual da CEAPS
+
+# Gera um snapshot JSON por ano (scripts/ceaps/gerar-snapshot.ts) e o grava SOMENTE na
+# branch `dados-ceaps`, de onde o site lê. Em pull requests roda só a geração
+# (sem gravar), para conferir a cobertura a partir dos runners do GitHub.
+
+on:
+  schedule:
+    - cron: '17 9 * * *' # diário, 06:17 de Brasília (o Senado pede para evitar horas cheias): ano atual e anterior
+    - cron: '17 10 1 * *' # mensal, dia 1 às 07:17 de Brasília: 2019 até ano atual − 2
+  workflow_dispatch:
+    inputs:
+      grupo:
+        description: Grupo de anos
+        type: choice
+        options: [diario, mensal]
+        default: diario
+      anos:
+        description: Anos específicos separados por vírgula (opcional; substitui o grupo)
+        type: string
+        required: false
+  pull_request:
+    paths:
+      - scripts/ceaps/**
+      - src/lib/ceaps/**
+      - .github/workflows/ceaps.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  # Publicações nunca rodam em paralelo; cada PR tem seu próprio grupo.
+  group: ceaps-${{ github.event_name == 'pull_request' && github.ref || 'publicacao' }}
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # só leitura; o repositório é público
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Baixar snapshots anteriores (se existirem)
+        run: |
+          mkdir -p dados/ceaps
+          if git ls-remote --exit-code --heads origin dados-ceaps > /dev/null; then
+            git fetch --depth 1 origin dados-ceaps
+            git archive FETCH_HEAD ceaps | tar -x -C dados
+          fi
+          ls -l dados/ceaps
+
+      - name: Gerar snapshots
+        id: gerar
+        continue-on-error: true
+        env:
+          EVENTO: ${{ github.event_name }}
+          AGENDA: ${{ github.event.schedule }}
+          GRUPO: ${{ inputs.grupo }}
+          ANOS: ${{ inputs.anos }}
+        run: |
+          if [ -n "$ANOS" ]; then
+            ARGS="--anos $ANOS"
+          elif [ "$EVENTO" = "schedule" ] && [ "$AGENDA" = "17 10 1 * *" ]; then
+            ARGS="--grupo mensal"
+          elif [ -n "$GRUPO" ]; then
+            ARGS="--grupo $GRUPO"
+          else
+            ARGS="--grupo diario"
+          fi
+          echo "Argumentos: $ARGS"
+          npx tsx scripts/ceaps/gerar-snapshot.ts --saida dados/ceaps $ARGS
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ceaps
+          path: dados/ceaps/*.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Falhar se algum ano ficou incompleto
+        if: steps.gerar.outcome == 'failure'
+        run: |
+          echo "::error::Pelo menos um ano ficou incompleto; o snapshot anterior desse ano foi mantido."
+          exit 1
+
+  publicar:
+    needs: gerar
+    # Publica os anos que deram certo mesmo se outro ano falhou; nunca em pull requests.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ceaps
+          path: novos
+
+      - name: Gravar na branch dados-ceaps
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          git init -q dados && cd dados
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --exit-code --heads origin dados-ceaps > /dev/null; then
+            git fetch -q --depth 1 origin dados-ceaps
+            git checkout -q -b dados-ceaps FETCH_HEAD
+          else
+            git checkout -q --orphan dados-ceaps
+          fi
+          mkdir -p ceaps
+          cp ../novos/*.json ceaps/
+          # Índice dos anos publicados: o seletor da página lista só estes
+          ANOS=$(ls ceaps | sed -n 's/^\([0-9]\{4\}\)\.json$/\1/p' | sort -rn | paste -sd, -)
+          printf '{"anos":[%s]}\n' "$ANOS" > ceaps/index.json
+          cat ceaps/index.json
+          # Esta branch só guarda dados: sem deploy na Vercel
+          printf '{\n  "git": { "deploymentEnabled": false }\n}\n' > vercel.json
+          printf '%s\n' \
+            '# Resumos anuais da CEAPS' \
+            '' \
+            'Branch gerada automaticamente pelo workflow `.github/workflows/ceaps.yml`.' \
+            'Um JSON por ano em `ceaps/`, lido pelo site. Não edite à mão.' > README.md
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nenhuma mudança nos snapshots."
+            exit 0
+          fi
+          git commit -q -m "dados: resumo da CEAPS ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git push -q origin HEAD:refs/heads/dados-ceaps
+          git log --oneline -1

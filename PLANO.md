@@ -47,6 +47,9 @@ Análise feita em 01/01/2027, antes do início do código.
 - Em 2023 e 2026, todos os códigos com despesa aparecem nas listas das legislaturas do ano. Em 2019, 2 aparecem apenas em outra legislatura (entre 55 e 58).
 - Os períodos de exercício só vêm no endpoint de mandatos, um senador por chamada.
 
+**Tipo vazio**
+- De 2023 a 2026 há 360 lançamentos com `tipoDespesa` nulo. Entram na soma como "Não informado".
+
 **Datas**
 - `ano` e `mes` são a competência. A data do documento pode ser de outro ano (105 casos em 2026). Agrupar por `ano`.
 - 2026 ainda pode receber lançamentos: dezembro tem 557, contra cerca de 1.400 em outubro e novembro.
@@ -57,7 +60,7 @@ Análise feita em 01/01/2027, antes do início do código.
 ## 3. Arquitetura
 
 - Repositório próprio, com o mesmo stack do camara-dashboard (Next.js, Vitest, Vercel).
-- GitHub Actions gera JSON agregado por ano e grava em uma branch `dados-ranking`.
+- GitHub Actions gera JSON agregado por ano e grava em uma branch `dados-ceaps`.
 - Reaproveitar: layout, tratamento de erros, repetição de requisições, workflow de snapshot, gitleaks.
 
 ## 4. Fases
