@@ -31,6 +31,7 @@ Endpoint: `https://legis.senado.leg.br/dadosabertos/processo`
 - Filtros por sigla, ano, autor e tramitação. Cada item traz ementa, autoria, situação e o link do documento.
 - Volume: 4.010 processos apresentados em 2026 (3,5 MB); 706 são PL e 20 são PEC.
 - Por autor é leve (46 itens, 54 KB, para um senador em 2025): dá para consultar ao vivo no perfil.
+- O texto `autoria` às vezes vem incompleto: o senador pode não aparecer nele e constar como autor no registro detalhado (`/processo/{id}`). Ele serve só para identificar o primeiro signatário.
 - A autoria inclui coautoria. Uma PEC lista dezenas de assinaturas, e a tela precisa deixar isso claro.
 
 **Não usar** (marcados como obsoletos, com desligamento previsto para 01/02/2026, embora ainda respondam): `/senador/{codigo}/votacoes`, `/senador/{codigo}/autorias`, `/materia/{codigo}`, `/plenario/lista/votacao/...`.
