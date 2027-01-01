@@ -17,6 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <nav className="mt-3 flex gap-4 border-b border-gray-200 pb-2 text-sm font-medium text-blue-700">
             <Link href="/">Ranking</Link>
             <Link href="/senadores">Senadores em exercício</Link>
+            <Link href="/votacoes">Votações</Link>
           </nav>
         </header>
         {children}

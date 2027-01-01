@@ -23,6 +23,8 @@ on:
     paths:
       - scripts/ceaps/**
       - src/lib/ceaps/**
+      - scripts/votacoes/**
+      - src/lib/votacoes/**
       - .github/workflows/ceaps.yml
 
 permissions:
@@ -79,7 +81,11 @@ jobs:
             ARGS="--grupo diario"
           fi
           echo "Argumentos: $ARGS"
-          npx tsx scripts/ceaps/gerar-snapshot.ts --saida dados/ceaps $ARGS
+          # Uma falha não impede o outro; o passo falha se qualquer um falhar
+          FALHOU=0
+          npx tsx scripts/ceaps/gerar-snapshot.ts --saida dados/ceaps $ARGS || FALHOU=1
+          npx tsx scripts/votacoes/gerar-snapshot.ts --saida dados/ceaps $ARGS || FALHOU=1
+          exit $FALHOU
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
