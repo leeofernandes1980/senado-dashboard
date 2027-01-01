@@ -1,7 +1,7 @@
 import Form from 'next/form'
 import Link from 'next/link'
 import BotaoBuscar from '@/components/proposicoes/BotaoBuscar'
-import { paginaDaMateria, PRIMEIRO_ANO } from '@/lib/materias/materias'
+import { PRIMEIRO_ANO } from '@/lib/materias/materias'
 import { buscarProposicoes, consulta, lerFiltros, paginar, resumirAutoria, TIPOS, TODOS } from '@/lib/proposicoes/busca'
 
 export const metadata = { title: 'Proposições · Senado Dashboard' }
@@ -93,13 +93,9 @@ export default async function Proposicoes({
             {itens.map((p) => (
               <li key={p.id} className="rounded-lg border border-gray-200 bg-white p-3 text-sm">
                 <div className="flex flex-wrap justify-between gap-2">
-                  {p.codigo ? (
-                    <a href={paginaDaMateria(p.codigo)} target="_blank" rel="noreferrer" className="font-semibold text-blue-800 hover:underline">
-                      {p.identificacao}
-                    </a>
-                  ) : (
-                    <span className="font-semibold">{p.identificacao}</span>
-                  )}
+                  <Link href={`/proposicoes/${p.id}`} className="font-semibold text-blue-800 hover:underline">
+                    {p.identificacao}
+                  </Link>
                   <span className="text-gray-500">{p.data?.split('-').reverse().join('/')}</span>
                 </div>
                 {p.apelido && <p className="font-medium text-gray-800">{p.apelido}</p>}
