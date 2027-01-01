@@ -54,9 +54,14 @@ export default async function PaginaSenador({
         </div>
       </div>
 
-      <Link href={`/senadores/${id}/votacoes`} className="inline-block text-sm font-medium text-blue-700 hover:underline">
-        Como votou no plenário →
-      </Link>
+      <nav className="flex flex-wrap gap-4 text-sm font-medium">
+        <Link href={`/senadores/${id}/votacoes`} className="text-blue-700 hover:underline">
+          Como votou no plenário →
+        </Link>
+        <Link href={`/senadores/${id}/materias`} className="text-blue-700 hover:underline">
+          Matérias de autoria →
+        </Link>
+      </nav>
 
       {!escolhido ? (
         <p className="text-gray-600">Não há despesas da cota publicadas para este senador.</p>
