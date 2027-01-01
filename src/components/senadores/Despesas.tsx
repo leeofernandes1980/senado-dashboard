@@ -1,4 +1,5 @@
-import type { DetalheSenador } from '@/lib/ceaps/detalhe'
+import Link from 'next/link'
+import { chaveFornecedor, type DetalheSenador } from '@/lib/ceaps/detalhe'
 import { formatarMoeda } from '@/lib/ceaps/leitura'
 
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
@@ -27,7 +28,10 @@ function Barras({ itens }: { itens: [string, number][] }) {
 export default function Despesas({
   porTipo,
   detalhe,
+  enderecoNotas,
 }: {
+  /** `/senadores/{id}/notas?ano={ano}` */
+  enderecoNotas: string
   porTipo: Record<string, number>
   detalhe: DetalheSenador | null
 }) {
@@ -49,7 +53,12 @@ export default function Despesas({
             <Barras itens={detalhe.porMes.map((v, i) => [MESES[i], v])} />
           </section>
           <section className="space-y-2">
-            <h2 className="font-semibold text-gray-800">Fornecedores</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-semibold text-gray-800">Fornecedores</h2>
+              <Link href={enderecoNotas} className="text-sm text-blue-700 hover:underline">
+                Ver todos os lançamentos e notas
+              </Link>
+            </div>
             <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
               <table className="w-full text-sm">
                 <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-600">
@@ -63,7 +72,12 @@ export default function Despesas({
                   {fornecedores.map((f) => (
                     <tr key={f.cnpj ?? f.nome}>
                       <td className="px-3 py-2">
-                        {f.nome}
+                        <Link
+                          href={`${enderecoNotas}&fornecedor=${encodeURIComponent(chaveFornecedor(f))}`}
+                          className="text-blue-800 hover:underline"
+                        >
+                          {f.nome}
+                        </Link>
                         {f.cnpj && <span className="block text-xs text-gray-500">{f.cnpj}</span>}
                       </td>
                       <td className="px-3 py-2 text-right">{f.lancamentos}</td>

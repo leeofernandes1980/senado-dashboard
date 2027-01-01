@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gerarDetalhe } from '../../src/lib/ceaps/detalhe'
+import { gerarNotas } from '../../src/lib/ceaps/notas'
 import { lerCadastro, type RespostaMandatos } from '../../src/lib/ceaps/cadastro'
 import { comRepeticao, ErroHttp, lerRetryAfter } from '../../src/lib/ceaps/repeticao'
 import {
@@ -91,6 +92,9 @@ async function main() {
       // `gerarSnapshot` já conferiu o formato das despesas
       const detalhe = JSON.stringify(gerarDetalhe(snapshot, despesas as DespesaCeaps[])) + '\n'
       writeFileSync(join(saida, `detalhe-${ano}.json`), detalhe)
+      for (const n of gerarNotas(ano, despesas as DespesaCeaps[])) {
+        writeFileSync(join(saida, `notas-${ano}-${n.senador}.json`), JSON.stringify(n) + '\n')
+      }
       writeFileSync(arquivo, JSON.stringify(snapshot) + '\n')
       const total = snapshot.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
       console.log(

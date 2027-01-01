@@ -68,7 +68,9 @@ export default async function PaginaSenador({
             </div>
             <SeletorAno id={id} ano={escolhido.ano} anos={comDespesa.map((d) => d.ano)} />
           </div>
-          <Despesas porTipo={escolhido.senador.porTipo} detalhe={detalhe?.senadores[id] ?? null} />
+          <Despesas
+            enderecoNotas={`/senadores/${id}/notas?ano=${escolhido.ano}`}
+            porTipo={escolhido.senador.porTipo} detalhe={detalhe?.senadores[id] ?? null} />
         </>
       )}
 

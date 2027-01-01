@@ -37,6 +37,11 @@ export function nomeSemCpf(nome: string | null | undefined): string {
   return limpo || 'Não informado'
 }
 
+export const cnpjDeEmpresa = (v: string | null | undefined) => (v && CNPJ.test(v) ? v : null)
+/** Empresa é identificada pelo CNPJ; pessoa física, pelo nome. */
+export const chaveFornecedor = (f: { cnpj: string | null; nome?: string; fornecedor?: string }) =>
+  f.cnpj ?? f.nome ?? f.fornecedor ?? ''
+
 export function gerarDetalhe(snapshot: SnapshotCeaps, despesas: DespesaCeaps[]): DetalheCeaps {
   const porSenador = new Map<number, { meses: number[]; fornecedores: Map<string, Fornecedor> }>()
   for (const d of despesas) {
@@ -45,9 +50,9 @@ export function gerarDetalhe(snapshot: SnapshotCeaps, despesas: DespesaCeaps[]):
     const centavos = Math.round(d.valorReembolsado * 100)
     if (!Number.isInteger(d.mes) || d.mes < 1 || d.mes > 12) throw new Error(`mês inválido: ${d.mes}`)
     s.meses[d.mes - 1] += centavos
-    const cnpj = d.cpfCnpj && CNPJ.test(d.cpfCnpj) ? d.cpfCnpj : null
+    const cnpj = cnpjDeEmpresa(d.cpfCnpj)
     const nome = nomeSemCpf(d.fornecedor)
-    const chave = cnpj ?? nome
+    const chave = chaveFornecedor({ cnpj, nome })
     const f = s.fornecedores.get(chave)
     if (f) {
       f.total += centavos
