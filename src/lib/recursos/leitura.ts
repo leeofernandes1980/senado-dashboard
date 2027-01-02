@@ -17,3 +17,14 @@ export function situacaoDosRecursos(arquivo: RecursosAno | null, id: number): Si
   const recursos = arquivo.senadores[id]
   return recursos ? { estado: 'ok', recursos } : { estado: 'sem-dados' }
 }
+
+/**
+ * Anos oferecidos no perfil: os com CEAPS e os com outros recursos. Sem pedido válido, abre no
+ * mais recente com CEAPS, para o ano que acabou de começar não esconder o último completo.
+ */
+export function anosDoPerfil(pedido: number | null, comCeaps: number[], comRecursos: number[]) {
+  const anos = [...new Set([...comCeaps, ...comRecursos])].sort((a, b) => b - a)
+  const padrao = comCeaps.length ? Math.max(...comCeaps) : anos[0]
+  const ano: number | null = pedido !== null && anos.includes(pedido) ? pedido : (padrao ?? null)
+  return { ano, anos }
+}

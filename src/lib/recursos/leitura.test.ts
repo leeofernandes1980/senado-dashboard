@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buscarRecursos, situacaoDosRecursos } from './leitura'
+import { anosDoPerfil, buscarRecursos, situacaoDosRecursos } from './leitura'
 import type { RecursosAno, RecursosSenador } from './snapshot'
 
 const senador: RecursosSenador = {
@@ -20,6 +20,25 @@ describe('buscarRecursos', () => {
     ['arquivo inexistente', responde({}, 404)],
   ])('devolve null com %s', async (_, fetcher) => {
     expect(await buscarRecursos(2026, fetcher)).toBeNull()
+  })
+})
+
+describe('anosDoPerfil', () => {
+  it('abre no ano mais recente com CEAPS e oferece também os anos só com outros recursos', () => {
+    expect(anosDoPerfil(null, [2026, 2025], [2027, 2026])).toEqual({ ano: 2026, anos: [2027, 2026, 2025] })
+  })
+
+  it('respeita o ano pedido que só tem outros recursos', () => {
+    expect(anosDoPerfil(2027, [2026], [2027]).ano).toBe(2027)
+  })
+
+  it('sem nenhuma CEAPS, abre no ano mais recente com outros recursos', () => {
+    expect(anosDoPerfil(null, [], [2026, 2027])).toEqual({ ano: 2027, anos: [2027, 2026] })
+  })
+
+  it('ignora ano pedido sem dados e devolve null quando não há nenhum', () => {
+    expect(anosDoPerfil(2019, [2026], []).ano).toBe(2026)
+    expect(anosDoPerfil(2026, [], [])).toEqual({ ano: null, anos: [] })
   })
 })
 
