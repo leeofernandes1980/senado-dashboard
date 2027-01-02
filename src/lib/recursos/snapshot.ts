@@ -15,6 +15,8 @@ export interface RecursosSenador {
   imovelFuncional: boolean
   /** Quantidades, sem nomes. */
   equipe: { local: string; quantidade: number; vinculos: { vinculo: string; quantidade: number }[] }[]
+  /** Última vez em que a API trouxe dado do senador; ausente nos arquivos da primeira carga. */
+  atualizadoEm?: string
 }
 
 export interface RecursosAno {
@@ -98,7 +100,7 @@ export async function gerarRecursos(ano: number, opcoes: OpcoesRecursos) {
       }
       const novo = lerRecursos(json)
       responderam.add(id)
-      if (novo) senadores[id] = mesclar(senadores[id], novo)
+      if (novo) senadores[id] = { ...mesclar(senadores[id], novo), atualizadoEm: agora().toISOString() }
     } catch {
       // Um senador que falha não descarta os demais; o que havia dele continua
       falhas.push(id)
