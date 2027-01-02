@@ -38,6 +38,12 @@ export default function Despesas({
   const fornecedores = detalhe?.fornecedores.slice(0, MAXIMO_FORNECEDORES) ?? []
   const restantes = detalhe?.fornecedores.slice(MAXIMO_FORNECEDORES) ?? []
   const somaRestantes = restantes.reduce((s, f) => s + Math.round(f.total * 100), 0) / 100
+  // As notas vêm de outro arquivo: o link vale mesmo sem o detalhamento
+  const linkNotas = (
+    <Link href={enderecoNotas} className="text-sm text-blue-700 hover:underline">
+      Ver todos os lançamentos e notas
+    </Link>
+  )
   return (
     <div className="space-y-6">
       <section className="space-y-2">
@@ -45,7 +51,10 @@ export default function Despesas({
         <Barras itens={Object.entries(porTipo).sort(([, a], [, b]) => b - a)} />
       </section>
       {!detalhe ? (
-        <p className="text-sm text-gray-600">Detalhamento temporariamente indisponível; tente de novo em alguns minutos.</p>
+        <div className="space-y-2">
+          <p className="text-sm text-gray-600">Detalhamento temporariamente indisponível; tente de novo em alguns minutos.</p>
+          {linkNotas}
+        </div>
       ) : (
         <>
           <section className="space-y-2">
@@ -55,9 +64,7 @@ export default function Despesas({
           <section className="space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-semibold text-gray-800">Fornecedores</h2>
-              <Link href={enderecoNotas} className="text-sm text-blue-700 hover:underline">
-                Ver todos os lançamentos e notas
-              </Link>
+              {linkNotas}
             </div>
             <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
               <table className="w-full text-sm">
