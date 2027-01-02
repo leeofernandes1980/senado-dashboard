@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Despesas from '@/components/senadores/Despesas'
+import Escritorios from '@/components/senadores/Escritorios'
 import Historico from '@/components/senadores/Historico'
 import Recursos from '@/components/senadores/Recursos'
 import SeletorAno from '@/components/senadores/SeletorAno'
@@ -13,6 +14,7 @@ import {
   formatarMoeda,
   situacaoDasDespesas,
 } from '@/lib/ceaps/leitura'
+import { buscarEscritorios, escritoriosDoSenador } from '@/lib/escritorios'
 import { anosDoPerfil, buscarRecursos, situacaoDosRecursos } from '@/lib/recursos/leitura'
 import { buscarEmExercicio, buscarPerfil, fotoSenador } from '@/lib/senado'
 
@@ -33,11 +35,12 @@ export default async function PaginaSenador({
     new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(new Date())
   )
   const anosConsultados = [...new Set([anoAtual, ...publicados])]
-  const [resumos, emExercicio, perfil, arquivos] = await Promise.all([
+  const [resumos, emExercicio, perfil, arquivos, escritorios] = await Promise.all([
     Promise.all(publicados.map((a) => buscarSnapshot(a))),
     buscarEmExercicio(),
     buscarPerfil(id),
     Promise.all(anosConsultados.map((a) => buscarRecursos(a))),
+    buscarEscritorios(),
   ])
   const { comDespesa, anosComFalha, semDespesas } = situacaoDasDespesas(indice, resumos, id)
   const atual = emExercicio?.find((s) => s.id === id)
@@ -118,6 +121,13 @@ export default async function PaginaSenador({
       )}
       {ano !== null && (
         <Recursos ano={ano} situacao={situacaoDosRecursos(arquivos[anosConsultados.indexOf(ano)] ?? null, id)} />
+      )}
+
+      {/* A lista é a de hoje: só vale para quem está em exercício */}
+      {(atual || !emExercicio) && (
+        <Escritorios
+          escritorios={atual && escritorios ? escritoriosDoSenador(escritorios, atual.nome, atual.uf) : null}
+        />
       )}
 
       {perfil ? (
