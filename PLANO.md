@@ -100,6 +100,13 @@ Uma branch por item. Você testa localmente antes do push.
 
 Começa a nova legislatura (58), com dois terços das cadeiras disputadas em 2026. A lista de senadores em exercício muda nesse dia. Guardar partido e UF por legislatura no snapshot, para anos antigos não mudarem.
 
+Ensaio em 02/01/2027 com a lista da legislatura 58 da API:
+
+- UF e cadastro saíram para os 249 nomes (em exercício hoje ou na 58).
+- 39 dos 67 titulares listados não têm filiação em `/senador/{id}/mandatos`, mas têm sigla na lista. No ano corrente o snapshot usa a sigla da lista de senadores em exercício.
+- Conferir depois da posse: total em exercício, partidos no ranking de 2027 e o perfil de quem saiu.
+- Conferir em dezembro de 2027: quando 2027 deixar de ser o ano corrente, quem continuar sem filiação em `/mandatos` volta a aparecer como "Sem informação".
+
 ## 6. Pontos em aberto
 
 1. Nome e repositório: `senado-dashboard`, público (decidido em 01/01/2027).

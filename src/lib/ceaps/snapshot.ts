@@ -63,6 +63,8 @@ export interface OpcoesGeracao {
   buscarDespesas: (ano: number) => Promise<unknown>
   /** `null` quando o senador não tem cadastro. */
   buscarCadastro: (id: number, dataReferencia: string) => Promise<Cadastro | null>
+  /** Sigla de cada senador em exercício hoje; usada só no ano corrente. */
+  buscarPartidosAtuais?: () => Promise<Map<number, string | null>>
   concorrencia?: number
   agora?: () => Date
 }
@@ -79,7 +81,7 @@ function conferir(ano: number, resposta: unknown): DespesaCeaps[] {
 }
 
 export async function gerarSnapshot(ano: number, opcoes: OpcoesGeracao): Promise<SnapshotCeaps> {
-  const { buscarDespesas, buscarCadastro, concorrencia = 4, agora = () => new Date() } = opcoes
+  const { buscarDespesas, buscarCadastro, buscarPartidosAtuais, concorrencia = 4, agora = () => new Date() } = opcoes
   const despesas = conferir(ano, await buscarDespesas(ano))
 
   const porSenador = new Map<number, DespesaCeaps[]>()
@@ -121,6 +123,11 @@ export async function gerarSnapshot(ano: number, opcoes: OpcoesGeracao): Promise
       porTipo: Object.fromEntries(Object.entries(porTipo).map(([t, c]) => [t, reais(c)])),
     }
   })
+  // O histórico de mandatos pode não trazer a filiação de quem acabou de tomar posse
+  if (buscarPartidosAtuais && hoje.startsWith(`${ano}-`) && senadores.some((s) => !s.partido)) {
+    const atuais = await buscarPartidosAtuais()
+    for (const s of senadores) s.partido ??= atuais.get(s.id) ?? null
+  }
   senadores.sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'))
 
   return {

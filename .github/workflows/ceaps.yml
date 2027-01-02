@@ -25,6 +25,7 @@ on:
       - src/lib/ceaps/**
       - scripts/votacoes/**
       - src/lib/votacoes/**
+      - src/lib/senado.ts
       - .github/workflows/ceaps.yml
 
 permissions:

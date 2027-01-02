@@ -12,6 +12,7 @@ import { gerarDetalhe } from '../../src/lib/ceaps/detalhe'
 import { gerarNotas, notasARetirar } from '../../src/lib/ceaps/notas'
 import { lerCadastro, type RespostaMandatos } from '../../src/lib/ceaps/cadastro'
 import { comRepeticao, ErroHttp, lerRetryAfter } from '../../src/lib/ceaps/repeticao'
+import { lerEmExercicio } from '../../src/lib/senado'
 import {
   aindaSemDados,
   anosDoGrupo,
@@ -63,6 +64,11 @@ function buscarMandatos(id: number) {
   return resposta
 }
 
+async function buscarPartidosAtuais() {
+  const emExercicio = lerEmExercicio(await buscarJson(`${API_LEGIS}/senador/lista/atual`))
+  return new Map(emExercicio.map((s) => [s.id, s.partido]))
+}
+
 async function main() {
   const { saida, grupo } = values
   if (!saida) throw new Error('--saida é obrigatório')
@@ -83,6 +89,7 @@ async function main() {
       const snapshot = await gerarSnapshot(ano, {
         buscarDespesas: async (a) => (despesas = await buscarJson(`${API_ADM}/senadores/despesas_ceaps/${a}`)),
         buscarCadastro: async (id, data) => lerCadastro((await buscarMandatos(id)) as RespostaMandatos, data),
+        buscarPartidosAtuais,
       })
       if (aindaSemDados(snapshot, { anoAtual, mesAtual, existeAnterior })) {
         console.log(`::warning::CEAPS ${ano} ainda sem lançamentos; ano não publicado`)
