@@ -45,7 +45,7 @@ export default function Despesas({
         <Barras itens={Object.entries(porTipo).sort(([, a], [, b]) => b - a)} />
       </section>
       {!detalhe ? (
-        <p className="text-sm text-gray-600">Detalhe por mês e fornecedor temporariamente indisponível.</p>
+        <p className="text-sm text-gray-600">Detalhamento temporariamente indisponível; tente de novo em alguns minutos.</p>
       ) : (
         <>
           <section className="space-y-2">

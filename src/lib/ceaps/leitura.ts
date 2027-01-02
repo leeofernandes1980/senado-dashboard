@@ -1,4 +1,4 @@
-import type { DetalheCeaps } from './detalhe'
+import type { DetalheCeaps, DetalheSenador } from './detalhe'
 import type { NotasSenador } from './notas'
 import type { SenadorSnapshot, SnapshotCeaps } from './snapshot'
 
@@ -30,6 +30,14 @@ export async function buscarSnapshot(ano: number, fetcher: typeof fetch = fetch)
 export async function buscarDetalhe(ano: number, fetcher: typeof fetch = fetch): Promise<DetalheCeaps | null> {
   const d = (await buscarArquivo(`detalhe-${ano}.json`, fetcher)) as Partial<DetalheCeaps> | null
   return d?.versao === 1 && d.ano === ano && d.senadores ? (d as DetalheCeaps) : null
+}
+
+/**
+ * Resumo e detalhe têm cache próprio e podem ser de publicações diferentes: o detalhe só vale
+ * se for da mesma geração do resumo exibido.
+ */
+export function detalheDoSenador(detalhe: DetalheCeaps | null, geradoEm: string, id: number): DetalheSenador | null {
+  return detalhe?.geradoEm === geradoEm ? (detalhe.senadores[id] ?? null) : null
 }
 
 export async function buscarNotas(ano: number, id: number, fetcher: typeof fetch = fetch): Promise<NotasSenador | null> {
