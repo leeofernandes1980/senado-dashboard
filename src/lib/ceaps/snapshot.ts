@@ -96,7 +96,8 @@ export async function gerarSnapshot(ano: number, opcoes: OpcoesGeracao): Promise
     else porSenador.set(d.codSenador, [d])
   }
 
-  // Partido e UF do fim do ano (ou de hoje, no ano corrente): anos antigos não mudam
+  // Data de referência: fim do ano (ou hoje, no ano corrente), assim anos antigos não mudam.
+  // Para quem já tinha deixado o exercício, `lerCadastro` olha o partido na saída
   const hoje = agora().toISOString().slice(0, 10)
   const referencia = hoje < `${ano}-12-31` ? hoje : `${ano}-12-31`
 
