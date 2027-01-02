@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { buscarAnosPublicados } from '@/lib/ceaps/leitura'
-import { agruparVotos, buscarVotacoes, rotuloResultado, rotuloVoto } from '@/lib/votacoes/leitura'
+import { agruparVotos, buscarAnosVotacoes, buscarVotacoes, rotuloResultado, rotuloVoto } from '@/lib/votacoes/leitura'
 
 export default async function PaginaVotacao({
   params,
@@ -12,7 +11,11 @@ export default async function PaginaVotacao({
 }) {
   const id = Number((await params).id)
   const ano = Number((await searchParams).ano)
-  if (!Number.isInteger(id) || !(await buscarAnosPublicados())?.includes(ano)) notFound()
+  if (!Number.isInteger(id)) notFound()
+  const anos = await buscarAnosVotacoes()
+  if (!anos) return <p className="p-10 text-center">Votação temporariamente indisponível.</p>
+  if (anos.length === 0) return <p className="p-10 text-center">Ainda não há votações publicadas.</p>
+  if (!anos.includes(ano)) notFound()
   const dados = await buscarVotacoes(ano)
   if (!dados) return <p className="p-10 text-center">Votação temporariamente indisponível.</p>
   const v = dados.votacoes.find((x) => x.id === id)

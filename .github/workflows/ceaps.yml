@@ -150,6 +150,10 @@ jobs:
           ANOS=$(ls ceaps | sed -n 's/^\([0-9]\{4\}\)\.json$/\1/p' | sort -rn | paste -sd, -)
           printf '{"anos":[%s]}\n' "$ANOS" > ceaps/index.json
           cat ceaps/index.json
+          # Índice próprio das votações: os anos delas não são necessariamente os da CEAPS
+          ANOS=$(ls ceaps | sed -n 's/^votacoes-\([0-9]\{4\}\)\.json$/\1/p' | sort -rn | paste -sd, -)
+          printf '{"anos":[%s]}\n' "$ANOS" > ceaps/votacoes-index.json
+          cat ceaps/votacoes-index.json
           # Esta branch só guarda dados: sem deploy na Vercel
           printf '{\n  "git": { "deploymentEnabled": false }\n}\n' > vercel.json
           printf '%s\n' \
