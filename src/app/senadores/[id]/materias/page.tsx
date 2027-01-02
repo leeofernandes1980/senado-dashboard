@@ -6,7 +6,7 @@ import { buscarEmExercicio } from '@/lib/senado'
 
 export const metadata = { title: 'Matérias · Senado Dashboard' }
 
-const PAPEL = { autor: 'Autor único', primeiro: 'Primeiro signatário', coautor: 'Coautoria', outro: 'Consta como autor' }
+const PAPEL = { primeiro: 'Primeiro signatário', coautor: 'Coautoria', outro: 'Consta como autor' }
 
 /** Nome pelo cadastro atual ou, para quem saiu, pelo resumo de despesas mais recente. */
 async function nomeDoSenador(id: number): Promise<string | null | undefined> {
@@ -48,7 +48,7 @@ export default async function MateriasDoSenador({
     materias = await buscarMaterias(id, ano, nome)
   }
 
-  const propria = (m: Materia) => m.papel === 'autor' || m.papel === 'primeiro'
+  const propria = (m: Materia) => m.papel === 'primeiro'
   const soPropria = busca.papel === 'propria'
   const base = (materias ?? []).filter((m) => !soPropria || propria(m))
   const siglas = contarPorSigla(base)
@@ -86,12 +86,12 @@ export default async function MateriasDoSenador({
       ) : (
         <>
           <p className="text-sm text-gray-600">
-            {materias.length} matérias, {materias.filter(propria).length} como autor único ou primeiro signatário. A
+            {materias.length} matérias, {materias.filter(propria).length} como primeiro signatário. A
             lista inclui coautorias: uma PEC, por exemplo, precisa de muitas assinaturas.
           </p>
           <div className="flex flex-wrap gap-2 text-sm">
             <Link href={endereco(sigla, false)} className={chip(!soPropria)}>Todas</Link>
-            <Link href={endereco(sigla, true)} className={chip(soPropria)}>Autor único ou primeiro signatário</Link>
+            <Link href={endereco(sigla, true)} className={chip(soPropria)}>Primeiro signatário</Link>
           </div>
           <div className="flex flex-wrap gap-2 text-sm">
             <Link href={endereco(undefined, soPropria)} className={chip(!sigla)}>Todos os tipos ({base.length})</Link>
