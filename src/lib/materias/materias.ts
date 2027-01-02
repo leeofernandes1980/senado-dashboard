@@ -4,8 +4,11 @@ import { API_LEGIS } from '../ceaps/snapshot'
 
 export const PRIMEIRO_ANO = 2019
 
-/** `autor`: único; `primeiro`: encabeça a lista; `coautor`: assina com outros; `outro`: o texto cita só um órgão. */
-export type Papel = 'autor' | 'primeiro' | 'coautor' | 'outro'
+/**
+ * `primeiro`: encabeça a lista (a API omite coautores, então nunca se afirma autor único);
+ * `coautor`: assina com outros; `outro`: o texto cita só um órgão.
+ */
+export type Papel = 'primeiro' | 'coautor' | 'outro'
 
 export interface Materia {
   id: number
@@ -42,7 +45,6 @@ const normalizar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLo
  */
 export function papelDoSenador(autoria: string, nome: string): Papel {
   const limpo = autoria.replace(/\s+e outros\.?$/i, '')
-  const temOutros = limpo !== autoria
   const autores = limpo.split(/,\s*/).map((a) => a.replace(/\s*\([^)]*\)\s*$/, ''))
   if (!/^(Senadora?|Líder|Deputad[oa])\s/.test(autores[0])) return 'outro'
   const primeiro = normalizar(autores[0])
@@ -52,8 +54,7 @@ export function papelDoSenador(autoria: string, nome: string): Papel {
     primeiro === `senador ${alvo}` ||
     primeiro === `senadora ${alvo}` ||
     (primeiro.startsWith('lider ') && primeiro.endsWith(` ${alvo}`))
-  if (!encabeca) return 'coautor'
-  return autores.length === 1 && !temOutros ? 'autor' : 'primeiro'
+  return encabeca ? 'primeiro' : 'coautor'
 }
 
 export function lerMaterias(json: unknown, nome: string): Materia[] {

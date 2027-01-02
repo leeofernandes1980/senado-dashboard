@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { contarPorSigla, lerMaterias, papelDoSenador } from './materias'
 
 describe('papelDoSenador', () => {
-  it('distingue autor único, primeiro signatário e coautor', () => {
-    expect(papelDoSenador('Senador Alan Rick (UNIÃO/AC)', 'Alan Rick')).toBe('autor')
+  it('distingue primeiro signatário e coautor', () => {
+    expect(papelDoSenador('Senador Alan Rick (UNIÃO/AC)', 'Alan Rick')).toBe('primeiro')
     expect(papelDoSenador('Senador Alan Rick (UNIÃO/AC), Senador Paulo Paim (PT/RS)', 'Alan Rick')).toBe('primeiro')
     expect(papelDoSenador('Senador Paulo Paim (PT/RS), Senador Alan Rick (UNIÃO/AC)', 'Alan Rick')).toBe('coautor')
+  })
+
+  it('não afirma autoria única quando o texto cita um nome só', () => {
+    // A matéria também é de Alan Rick: a API omitiu o coautor no texto
+    expect(papelDoSenador('Senador Efraim Filho (UNIÃO/PB)', 'Efraim Filho')).toBe('primeiro')
   })
 
   it('é coautor quando o texto da API omite o nome', () => {
@@ -13,7 +18,7 @@ describe('papelDoSenador', () => {
   })
 
   it('reconhece líder de partido e "e outros"', () => {
-    expect(papelDoSenador('Líder do PL Carlos Portinho (PL/)', 'Carlos Portinho')).toBe('autor')
+    expect(papelDoSenador('Líder do PL Carlos Portinho (PL/)', 'Carlos Portinho')).toBe('primeiro')
     expect(papelDoSenador('Senador Izalci Lucas (PSDB/DF) e outros.', 'Izalci Lucas')).toBe('primeiro')
   })
 
