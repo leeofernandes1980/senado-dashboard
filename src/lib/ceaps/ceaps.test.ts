@@ -128,6 +128,35 @@ describe('gerarSnapshot', () => {
   })
 })
 
+describe('partido de quem acabou de tomar posse', () => {
+  const gerarCom = async (ano: number, partido: string | null, atuais: [number, string | null][]) => {
+    let consultas = 0
+    const s = await gerarSnapshot(ano, {
+      agora: () => new Date('2027-02-15T12:00:00Z'),
+      buscarDespesas: async () => [despesa(1, 10, { ano })],
+      buscarCadastro: async () => ({ nome: 'X', uf: 'AM', partido }),
+      buscarPartidosAtuais: async () => (consultas++, new Map(atuais)),
+    })
+    return { partido: s.senadores[0].partido, consultas }
+  }
+
+  it('no ano corrente, usa a sigla da lista em exercício quando o histórico não traz filiação', async () => {
+    expect(await gerarCom(2027, null, [[1, 'BBB']])).toEqual({ partido: 'BBB', consultas: 1 })
+  })
+
+  it('não troca a filiação registrada no histórico nem consulta a lista à toa', async () => {
+    expect(await gerarCom(2027, 'AAA', [[1, 'BBB']])).toEqual({ partido: 'AAA', consultas: 0 })
+  })
+
+  it('continua sem partido quem não está na lista', async () => {
+    expect((await gerarCom(2027, null, [[2, 'BBB']])).partido).toBeNull()
+  })
+
+  it('não leva o partido de hoje para um ano encerrado', async () => {
+    expect(await gerarCom(2026, null, [[1, 'BBB']])).toEqual({ partido: null, consultas: 0 })
+  })
+})
+
 describe('travas', () => {
   const snap = (ano: number, total: number, senadores = 81) =>
     ({ ano, total, lancamentos: total ? 1 : 0, senadores: Array(senadores).fill({}) }) as unknown as SnapshotCeaps
