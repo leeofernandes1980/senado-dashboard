@@ -34,6 +34,52 @@ describe('partidoNaData', () => {
   })
 })
 
+describe('partido de quem saiu do exercício', () => {
+  const exercicio = (DataInicio: string, DataFim?: string) => ({ DataInicio, DataFim })
+  const cadastro = (exercicios: unknown, filiacao: { fim?: string }, data: string) =>
+    lerCadastro(
+      {
+        MandatoParlamentar: {
+          Parlamentar: {
+            Nome: 'Fulana',
+            Mandatos: {
+              Mandato: {
+                UfParlamentar: 'SP',
+                PrimeiraLegislaturaDoMandato: { DataInicio: '2019-02-01', DataFim: '2027-01-31' },
+                Exercicios: { Exercicio: exercicios },
+                Partidos: { Partido: { Sigla: 'AAA', DataFiliacao: '2018-04-04', DataDesfiliacao: filiacao.fim } },
+              },
+            },
+          },
+        },
+      } as RespostaMandatos,
+      data
+    )?.partido
+
+  it('vale o partido da véspera quando a filiação acaba junto com o exercício', () => {
+    expect(cadastro(exercicio('2019-02-01', '2021-03-19'), { fim: '2021-03-19' }, '2021-12-31')).toBe('AAA')
+  })
+
+  it('vale também quando a filiação acaba um dia antes do exercício', () => {
+    expect(cadastro([exercicio('2019-02-01', '2026-09-30')], { fim: '2026-09-29' }, '2026-12-31')).toBe('AAA')
+  })
+
+  it('não revive o partido deixado bem antes do fim do exercício', () => {
+    expect(cadastro(exercicio('2019-02-01', '2026-09-30'), { fim: '2026-06-01' }, '2026-12-31')).toBeNull()
+  })
+
+  it('com exercício em aberto na data, vale a própria data', () => {
+    const voltou = [exercicio('2019-02-01', '2021-03-19'), exercicio('2021-06-01')]
+    expect(cadastro(voltou, { fim: '2021-03-19' }, '2021-12-31')).toBeNull()
+    expect(cadastro(exercicio('2019-02-01', '2027-01-31'), { fim: '2025-06-01' }, '2025-12-31')).toBeNull()
+  })
+
+  it('sem exercício registrado até a data, vale a própria data', () => {
+    expect(cadastro(undefined, { fim: '2021-03-19' }, '2021-12-31')).toBeNull()
+    expect(cadastro(exercicio('2022-01-01', '2022-02-01'), { fim: '2021-03-19' }, '2021-12-31')).toBeNull()
+  })
+})
+
 describe('gerarSnapshot', () => {
   it('soma em centavos, desconta negativos e separa por tipo', async () => {
     const s = await gerar([

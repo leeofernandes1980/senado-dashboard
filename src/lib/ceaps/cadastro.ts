@@ -25,6 +25,12 @@ interface Mandato {
   PrimeiraLegislaturaDoMandato: Legislatura
   SegundaLegislaturaDoMandato?: Legislatura
   Partidos?: { Partido?: PartidoApi | PartidoApi[] }
+  Exercicios?: { Exercicio?: Exercicio | Exercicio[] }
+}
+interface Exercicio {
+  DataInicio: string
+  /** Ausente enquanto o exercício está em curso. */
+  DataFim?: string
 }
 interface PartidoApi {
   Sigla: string
@@ -47,6 +53,20 @@ export function partidoNaData(filiacoes: Filiacao[], data: string): string | nul
   return iniciadas.find((f) => !f.fim || f.fim >= data)?.sigla ?? null
 }
 
+/**
+ * Dia em que se olha o partido: a própria data, se o senador estava em exercício nela; se o
+ * último exercício acabou antes, a véspera do fim. A filiação costuma ser encerrada junto com
+ * o exercício (falecimento, renúncia), no mesmo dia ou no anterior.
+ */
+function diaDoPartido(exercicios: Exercicio[], data: string): string {
+  const iniciados = exercicios.filter((e) => e.DataInicio <= data)
+  if (iniciados.length === 0 || iniciados.some((e) => !e.DataFim || e.DataFim >= data)) return data
+  const fim = iniciados.map((e) => e.DataFim as string).sort().at(-1) as string
+  const vespera = new Date(`${fim}T00:00:00Z`)
+  vespera.setUTCDate(vespera.getUTCDate() - 1)
+  return vespera.toISOString().slice(0, 10)
+}
+
 /** `null` se o senador não tiver cadastro com nome e mandato. */
 export function lerCadastro(resposta: RespostaMandatos, data: string): Cadastro | null {
   const p = resposta.MandatoParlamentar?.Parlamentar
@@ -59,5 +79,7 @@ export function lerCadastro(resposta: RespostaMandatos, data: string): Cadastro 
   const filiacoes = mandatos.flatMap((m) =>
     lista(m.Partidos?.Partido).map((f) => ({ sigla: f.Sigla, inicio: f.DataFiliacao, fim: f.DataDesfiliacao }))
   )
-  return { nome: p.Nome, uf: mandato.UfParlamentar, partido: partidoNaData(filiacoes, data) }
+  const exercicios = mandatos.flatMap((m) => lista(m.Exercicios?.Exercicio))
+  const partido = partidoNaData(filiacoes, diaDoPartido(exercicios, data))
+  return { nome: p.Nome, uf: mandato.UfParlamentar, partido }
 }
