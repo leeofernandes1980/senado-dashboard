@@ -1,10 +1,13 @@
-import { buscarArquivo } from '@/lib/ceaps/leitura'
+import { buscarArquivo, buscarIndiceDeAnos } from '@/lib/ceaps/leitura'
 import type { SnapshotVotacoes, Votacao } from './snapshot'
 
 export async function buscarVotacoes(ano: number, fetcher: typeof fetch = fetch): Promise<SnapshotVotacoes | null> {
   const s = (await buscarArquivo(`votacoes-${ano}.json`, fetcher)) as Partial<SnapshotVotacoes> | null
   return s?.versao === 1 && s.ano === ano && Array.isArray(s.votacoes) ? (s as SnapshotVotacoes) : null
 }
+
+/** Anos com votações publicadas (índice próprio, independente do da CEAPS). */
+export const buscarAnosVotacoes = (fetcher: typeof fetch = fetch) => buscarIndiceDeAnos('votacoes-index.json', fetcher)
 
 const ROTULOS: Record<string, string> = {
   Sim: 'Sim',

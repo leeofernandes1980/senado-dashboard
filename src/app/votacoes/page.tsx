@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import SeletorAnoVotacoes from '@/components/votacoes/SeletorAno'
-import { buscarAnosPublicados, formatarData } from '@/lib/ceaps/leitura'
-import { buscarVotacoes, rotuloResultado } from '@/lib/votacoes/leitura'
+import { formatarData } from '@/lib/ceaps/leitura'
+import { buscarAnosVotacoes, buscarVotacoes, rotuloResultado } from '@/lib/votacoes/leitura'
 
 export const metadata = { title: 'Votações · Senado Dashboard' }
 
@@ -12,7 +12,8 @@ export default async function Votacoes({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  const publicados = (await buscarAnosPublicados()) ?? []
+  const indice = await buscarAnosVotacoes()
+  const publicados = indice ?? []
   const pedido = Number((await searchParams).ano)
   const ano = publicados.includes(pedido) ? pedido : publicados[0]
   const dados = ano ? await buscarVotacoes(ano) : null
@@ -22,7 +23,9 @@ export default async function Votacoes({
       <h1 className="text-lg font-semibold text-gray-800">Votações nominais do plenário{ano ? ` em ${ano}` : ''}</h1>
       {ano && <SeletorAnoVotacoes ano={ano} anos={publicados} />}
       {!dados ? (
-        <p className="py-10 text-center">Votações temporariamente indisponíveis.</p>
+        <p className="py-10 text-center">
+          {indice?.length === 0 ? 'Ainda não há votações publicadas.' : 'Votações temporariamente indisponíveis.'}
+        </p>
       ) : (
         <>
           <p className="text-sm text-gray-500">

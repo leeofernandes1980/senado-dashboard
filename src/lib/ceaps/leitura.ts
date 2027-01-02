@@ -45,12 +45,15 @@ export async function buscarNotas(ano: number, id: number, fetcher: typeof fetch
   return n?.versao === 1 && n.ano === ano && n.senador === id && Array.isArray(n.notas) ? (n as NotasSenador) : null
 }
 
-/** Anos publicados, do mais recente ao mais antigo; `null` se o índice não puder ser lido. */
-export async function buscarAnosPublicados(fetcher: typeof fetch = fetch): Promise<number[] | null> {
-  const json = (await buscarArquivo('index.json', fetcher)) as { anos?: unknown } | null
+/** Anos de um índice, do mais recente ao mais antigo; `null` se ele não puder ser lido. */
+export async function buscarIndiceDeAnos(arquivo: string, fetcher: typeof fetch): Promise<number[] | null> {
+  const json = (await buscarArquivo(arquivo, fetcher)) as { anos?: unknown } | null
   if (!Array.isArray(json?.anos) || !json.anos.every((a) => Number.isInteger(a))) return null
   return [...(json.anos as number[])].sort((a, b) => b - a)
 }
+
+/** Anos com resumo da CEAPS publicado. */
+export const buscarAnosPublicados = (fetcher: typeof fetch = fetch) => buscarIndiceDeAnos('index.json', fetcher)
 
 /**
  * Despesas de um senador nos anos do índice. `null` no índice ou num resumo é falha da fonte:

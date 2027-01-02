@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparVotos, rotuloVoto, votosDoSenador } from './leitura'
+import { agruparVotos, buscarAnosVotacoes, rotuloVoto, votosDoSenador } from './leitura'
 import { aindaSemVotacoes, montarSnapshot, validarVotacoes } from './snapshot'
 
 const voto = (codigoParlamentar: number, siglaVotoParlamentar: string) => ({
@@ -15,6 +15,34 @@ const api = [
   votacao(3, '2026-02-01', null),
 ]
 const s = montarSnapshot(2026, api)
+
+describe('buscarAnosVotacoes', () => {
+  const responde = (corpo: unknown, status = 200) =>
+    (async () => new Response(JSON.stringify(corpo), { status })) as unknown as typeof fetch
+
+  it('lê o índice próprio das votações, do ano mais recente ao mais antigo', async () => {
+    const urls: string[] = []
+    const fetcher = (async (url: string) => {
+      urls.push(url)
+      return new Response('{"anos":[2024,2026]}')
+    }) as unknown as typeof fetch
+    expect(await buscarAnosVotacoes(fetcher)).toEqual([2026, 2024])
+    expect(urls[0]).toMatch(/\/votacoes-index\.json$/)
+  })
+
+  it('aceita índice vazio', async () => {
+    expect(await buscarAnosVotacoes(responde({ anos: [] }))).toEqual([])
+  })
+
+  it.each([
+    ['índice inválido', responde({ anos: ['2026'] })],
+    ['sem a lista', responde({})],
+    ['arquivo inexistente', responde({}, 404)],
+    ['falha de rede', (async () => Promise.reject(new Error('rede'))) as unknown as typeof fetch],
+  ])('devolve null com %s', async (_, fetcher) => {
+    expect(await buscarAnosVotacoes(fetcher)).toBeNull()
+  })
+})
 
 describe('votações', () => {
   it('ordena da mais recente à mais antiga e aceita votação sem lista de votos', () => {

@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { buscarAnosPublicados } from '@/lib/ceaps/leitura'
-import { buscarVotacoes, rotuloResultado, rotuloVoto, votosDoSenador } from '@/lib/votacoes/leitura'
+import { buscarAnosVotacoes, buscarVotacoes, rotuloResultado, rotuloVoto, votosDoSenador } from '@/lib/votacoes/leitura'
 
 export const metadata = { title: 'Como votou · Senado Dashboard' }
 
@@ -14,7 +13,8 @@ export default async function VotacoesDoSenador({
 }) {
   const id = Number((await params).id)
   if (!Number.isInteger(id) || id <= 0) notFound()
-  const publicados = (await buscarAnosPublicados()) ?? []
+  const indice = await buscarAnosVotacoes()
+  const publicados = indice ?? []
   const pedido = Number((await searchParams).ano)
   const ano = publicados.includes(pedido) ? pedido : publicados[0]
   const dados = ano ? await buscarVotacoes(ano) : null
@@ -39,7 +39,7 @@ export default async function VotacoesDoSenador({
         ))}
       </nav>
       {!dados ? (
-        <p>Votações temporariamente indisponíveis.</p>
+        <p>{indice?.length === 0 ? 'Ainda não há votações publicadas.' : 'Votações temporariamente indisponíveis.'}</p>
       ) : linhas.length === 0 ? (
         <p>Nenhuma votação nominal registrada para este senador no ano.</p>
       ) : (
