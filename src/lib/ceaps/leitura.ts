@@ -44,6 +44,22 @@ export async function buscarAnosPublicados(fetcher: typeof fetch = fetch): Promi
   return [...(json.anos as number[])].sort((a, b) => b - a)
 }
 
+/**
+ * Despesas de um senador nos anos do índice. `null` no índice ou num resumo é falha da fonte:
+ * só dá para afirmar que não há despesas quando tudo carregou.
+ */
+export function situacaoDasDespesas(anos: number[] | null, resumos: (SnapshotCeaps | null)[], id: number) {
+  const indiceFalhou = anos === null
+  const anosComFalha = (anos ?? []).filter((_, i) => !resumos[i])
+  const comDespesa = resumos.flatMap((r) => {
+    const senador = r?.senadores.find((s) => s.id === id)
+    return r && senador ? [{ ano: r.ano, geradoEm: r.geradoEm, senador }] : []
+  })
+  const semDespesas: 'indisponivel' | 'nao-ha' | null =
+    comDespesa.length > 0 ? null : indiceFalhou || anosComFalha.length > 0 ? 'indisponivel' : 'nao-ha'
+  return { indiceFalhou, anosComFalha, comDespesa, semDespesas }
+}
+
 export interface Filtros {
   uf: string | null
   partido: string | null
