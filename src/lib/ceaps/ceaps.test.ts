@@ -23,6 +23,17 @@ const gerar = (despesas: unknown, ano = 2025, semCadastro: number[] = []) =>
       semCadastro.includes(id) ? null : { nome: `Senador ${id}`, uf: 'AM', partido: 'AAA' },
   })
 
+describe('partidoNaData', () => {
+  it('não revive filiação já encerrada na data', () => {
+    const encerrada = { sigla: 'AAA', inicio: '2020-01-01', fim: '2025-06-01' }
+    expect(partidoNaData([encerrada], '2025-12-31')).toBeNull()
+  })
+
+  it('vale a filiação sem fim', () => {
+    expect(partidoNaData([{ sigla: 'BBB', inicio: '2020-01-01' }], '2025-12-31')).toBe('BBB')
+  })
+})
+
 describe('gerarSnapshot', () => {
   it('soma em centavos, desconta negativos e separa por tipo', async () => {
     const s = await gerar([

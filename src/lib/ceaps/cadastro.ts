@@ -39,12 +39,12 @@ export interface RespostaMandatos {
 
 /**
  * Filiação vigente na data: a mais recente iniciada até ela e não encerrada antes. A API às
- * vezes omite a desfiliação; por isso vale a de início mais recente.
+ * vezes omite a desfiliação; por isso vale a de início mais recente. `null` se todas as
+ * iniciadas já estavam encerradas: partido encerrado não é revivido.
  */
 export function partidoNaData(filiacoes: Filiacao[], data: string): string | null {
   const iniciadas = filiacoes.filter((f) => f.inicio <= data).sort((a, b) => b.inicio.localeCompare(a.inicio))
-  const vigente = iniciadas.find((f) => !f.fim || f.fim >= data) ?? iniciadas[0]
-  return vigente?.sigla ?? null
+  return iniciadas.find((f) => !f.fim || f.fim >= data)?.sigla ?? null
 }
 
 /** `null` se o senador não tiver cadastro com nome e mandato. */
