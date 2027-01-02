@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { chaveFornecedor } from '@/lib/ceaps/detalhe'
 import { buscarAnosPublicados, buscarNotas, buscarSnapshot, formatarMoeda } from '@/lib/ceaps/leitura'
-import { filtrarNotas } from '@/lib/ceaps/notas'
+import { filtrarNotas, situacaoDasNotas } from '@/lib/ceaps/notas'
 
 export const metadata = { title: 'Notas · Senado Dashboard' }
 
@@ -25,18 +25,24 @@ export default async function Notas({
   const mes = Number(busca.mes) || null
   const fornecedor = typeof busca.fornecedor === 'string' && busca.fornecedor ? busca.fornecedor : null
 
-  const [arquivo, resumo] = ano ? await Promise.all([buscarNotas(ano, id), buscarSnapshot(ano)]) : [null, null]
+  const [lido, resumo] = ano ? await Promise.all([buscarNotas(ano, id), buscarSnapshot(ano)]) : [null, null]
   const nome = resumo?.senadores.find((s) => s.id === id)?.nome
   const voltar = `/senadores/${id}${ano ? `?ano=${ano}` : ''}`
 
-  if (!arquivo) {
+  const situacao = situacaoDasNotas(resumo, lido, id)
+  if (situacao.estado !== 'ok') {
     return (
       <main className="mx-auto max-w-4xl space-y-3 p-4 sm:p-8">
         <Link href={voltar} className="text-sm text-blue-700 hover:underline">← Voltar ao perfil</Link>
-        <p>Não há notas disponíveis para este senador{ano ? ` em ${ano}` : ''}.</p>
+        <p>
+          {situacao.estado === 'indisponivel'
+            ? 'Notas temporariamente indisponíveis.'
+            : `Não há notas disponíveis para este senador${ano ? ` em ${ano}` : ''}.`}
+        </p>
       </main>
     )
   }
+  const { arquivo } = situacao
 
   const linhas = filtrarNotas(arquivo.notas, { mes, fornecedor })
   const soma = linhas.reduce((s, n) => s + Math.round(n.valor * 100), 0) / 100

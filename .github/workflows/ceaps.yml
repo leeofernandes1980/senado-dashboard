@@ -130,6 +130,21 @@ jobs:
             git checkout -q --orphan dados-ceaps
           fi
           mkdir -p ceaps
+          # ../novos espelha a branch (o job gerar parte dela): nos anos com resumo, nota que
+          # não está lá foi retirada. Anos sem resumo em ../novos não são tocados.
+          RETIRADAS=0
+          for RESUMO in ../novos/[0-9][0-9][0-9][0-9].json; do
+            [ -e "$RESUMO" ] || continue
+            ANO=$(basename "$RESUMO" .json)
+            for NOTA in ceaps/notas-"$ANO"-*.json; do
+              [ -e "$NOTA" ] || continue
+              if [ ! -e "../novos/${NOTA#ceaps/}" ]; then
+                rm "$NOTA"
+                RETIRADAS=$((RETIRADAS + 1))
+              fi
+            done
+          done
+          echo "Arquivos de notas retirados: $RETIRADAS"
           cp ../novos/*.json ceaps/
           # Índice dos anos publicados: o seletor da página lista só estes
           ANOS=$(ls ceaps | sed -n 's/^\([0-9]\{4\}\)\.json$/\1/p' | sort -rn | paste -sd, -)

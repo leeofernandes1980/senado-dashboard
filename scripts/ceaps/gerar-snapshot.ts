@@ -5,11 +5,11 @@
  *
  * Um ano rejeitado mantém o <dir>/<ano>.json anterior e o processo termina com código 1.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gerarDetalhe } from '../../src/lib/ceaps/detalhe'
-import { gerarNotas } from '../../src/lib/ceaps/notas'
+import { gerarNotas, notasARetirar } from '../../src/lib/ceaps/notas'
 import { lerCadastro, type RespostaMandatos } from '../../src/lib/ceaps/cadastro'
 import { comRepeticao, ErroHttp, lerRetryAfter } from '../../src/lib/ceaps/repeticao'
 import {
@@ -91,11 +91,15 @@ async function main() {
       validarSnapshot(snapshot, anoAtual, existeAnterior ? JSON.parse(readFileSync(arquivo, 'utf8')) : undefined)
       // `gerarSnapshot` já conferiu o formato das despesas
       const detalhe = JSON.stringify(gerarDetalhe(snapshot, despesas as DespesaCeaps[])) + '\n'
+      const notas = gerarNotas(ano, despesas as DespesaCeaps[])
       writeFileSync(join(saida, `detalhe-${ano}.json`), detalhe)
-      for (const n of gerarNotas(ano, despesas as DespesaCeaps[])) {
+      for (const n of notas) {
         writeFileSync(join(saida, `notas-${ano}-${n.senador}.json`), JSON.stringify(n) + '\n')
       }
       writeFileSync(arquivo, JSON.stringify(snapshot) + '\n')
+      const retiradas = notasARetirar(readdirSync(saida), ano, notas.map((n) => n.senador))
+      for (const a of retiradas) unlinkSync(join(saida, a))
+      console.log(`${ano}: ${retiradas.length} arquivo(s) de notas retirado(s)`)
       const total = snapshot.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
       console.log(
         `OK ${ano}: R$ ${total}, ${snapshot.lancamentos} lançamentos (${snapshot.negativos} negativos, ` +
