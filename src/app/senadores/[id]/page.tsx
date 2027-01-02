@@ -3,7 +3,14 @@ import { notFound } from 'next/navigation'
 import Despesas from '@/components/senadores/Despesas'
 import Historico from '@/components/senadores/Historico'
 import SeletorAno from '@/components/senadores/SeletorAno'
-import { buscarAnosPublicados, buscarDetalhe, buscarSnapshot, formatarData, formatarMoeda } from '@/lib/ceaps/leitura'
+import {
+  buscarAnosPublicados,
+  buscarDetalhe,
+  buscarSnapshot,
+  formatarData,
+  formatarMoeda,
+  situacaoDasDespesas,
+} from '@/lib/ceaps/leitura'
 import { buscarEmExercicio, buscarPerfil, fotoSenador } from '@/lib/senado'
 
 export default async function PaginaSenador({
@@ -16,16 +23,14 @@ export default async function PaginaSenador({
   const id = Number((await params).id)
   if (!Number.isInteger(id) || id <= 0) notFound()
 
-  const publicados = (await buscarAnosPublicados()) ?? []
+  const indice = await buscarAnosPublicados()
+  const publicados = indice ?? []
   const [resumos, emExercicio, perfil] = await Promise.all([
     Promise.all(publicados.map((a) => buscarSnapshot(a))),
     buscarEmExercicio(),
     buscarPerfil(id),
   ])
-  const comDespesa = resumos.flatMap((r) => {
-    const senador = r?.senadores.find((s) => s.id === id)
-    return r && senador ? [{ ano: r.ano, geradoEm: r.geradoEm, senador }] : []
-  })
+  const { comDespesa, anosComFalha, semDespesas } = situacaoDasDespesas(indice, resumos, id)
   const atual = emExercicio?.find((s) => s.id === id)
 
   if (!atual && comDespesa.length === 0) {
@@ -64,9 +69,16 @@ export default async function PaginaSenador({
       </nav>
 
       {!escolhido ? (
-        <p className="text-gray-600">Não há despesas da cota publicadas para este senador.</p>
+        <p className="text-gray-600">
+          {semDespesas === 'indisponivel'
+            ? 'Despesas da cota temporariamente indisponíveis.'
+            : 'Não há despesas da cota publicadas para este senador.'}
+        </p>
       ) : (
         <>
+          {anosComFalha.length > 0 && (
+            <p className="text-sm text-amber-700">Não foi possível carregar os dados de: {anosComFalha.join(', ')}.</p>
+          )}
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-sm text-gray-500">Despesas da cota (CEAPS) em {escolhido.ano}</p>
