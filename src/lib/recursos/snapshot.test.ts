@@ -85,6 +85,15 @@ describe('gerarRecursos', () => {
     expect(snapshot.senadores['1']).toMatchObject({ auxilioMoradia: true, totalForaDaCota: 200 })
   })
 
+  it('data cada senador pela última vez em que a API trouxe dado dele', async () => {
+    const anterior = await primeiro()
+    anterior.senadores['1'].atualizadoEm = '2026-12-01T00:00:00.000Z'
+    anterior.senadores['2'].atualizadoEm = '2026-12-01T00:00:00.000Z'
+    const { snapshot } = await gerar({ 1: null, 2: api() }, anterior)
+    expect(snapshot.senadores['1'].atualizadoEm).toBe('2026-12-01T00:00:00.000Z')
+    expect(snapshot.senadores['2'].atualizadoEm).toBe('2027-01-05T12:00:00.000Z')
+  })
+
   it('a falha de um senador não descarta os demais', async () => {
     const anterior = await primeiro()
     const { snapshot, falhas } = await gerar({ 1: new Error('HTTP 500'), 2: api({ fora: 300 }) }, anterior)

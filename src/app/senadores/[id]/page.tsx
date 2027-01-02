@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Despesas from '@/components/senadores/Despesas'
 import Historico from '@/components/senadores/Historico'
+import Recursos from '@/components/senadores/Recursos'
 import SeletorAno from '@/components/senadores/SeletorAno'
 import {
   buscarAnosPublicados,
@@ -12,6 +13,7 @@ import {
   formatarMoeda,
   situacaoDasDespesas,
 } from '@/lib/ceaps/leitura'
+import { buscarRecursos, situacaoDosRecursos } from '@/lib/recursos/leitura'
 import { buscarEmExercicio, buscarPerfil, fotoSenador } from '@/lib/senado'
 
 export default async function PaginaSenador({
@@ -45,7 +47,9 @@ export default async function PaginaSenador({
   const pedido = Number((await searchParams).ano)
   const escolhido = comDespesa.find((d) => d.ano === pedido) ?? comDespesa[0]
   const { nome, partido, uf } = atual ?? escolhido.senador
-  const detalhe = escolhido ? await buscarDetalhe(escolhido.ano) : null
+  const [detalhe, recursos] = escolhido
+    ? await Promise.all([buscarDetalhe(escolhido.ano), buscarRecursos(escolhido.ano)])
+    : [null, null]
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-8">
@@ -96,6 +100,7 @@ export default async function PaginaSenador({
             porTipo={escolhido.senador.porTipo}
             detalhe={detalheDoSenador(detalhe, escolhido.geradoEm, id)}
           />
+          <Recursos ano={escolhido.ano} situacao={situacaoDosRecursos(recursos, id)} />
         </>
       )}
 
