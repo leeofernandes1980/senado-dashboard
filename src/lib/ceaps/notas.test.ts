@@ -1,10 +1,41 @@
 import { describe, expect, it, vi } from 'vitest'
-import { filtrarNotas, gerarNotas, temDocumento, urlDocumento } from './notas'
-import type { DespesaCeaps } from './snapshot'
+import { filtrarNotas, gerarNotas, notasARetirar, situacaoDasNotas, temDocumento, urlDocumento, type NotasSenador } from './notas'
+import type { DespesaCeaps, SnapshotCeaps } from './snapshot'
 
 const despesa = (id: number, extra: Partial<DespesaCeaps> = {}): DespesaCeaps => ({
   id, ano: 2026, mes: 5, codSenador: 1, tipoDespesa: 'Passagens', cpfCnpj: '11.222.333/0001-44', fornecedor: 'Empresa',
   documento: 'DOC-9', data: '2026-05-10', detalhamento: 'Passageiros: FULANA', valorReembolsado: 10, ...extra,
+})
+
+describe('notasARetirar', () => {
+  it('retira só as notas do ano de quem não está no conjunto novo', () => {
+    const arquivos = [
+      'notas-2026-1.json', 'notas-2026-2.json', 'notas-2025-2.json', '2026.json', 'detalhe-2026.json',
+      'votacoes-2026.json',
+    ]
+    expect(notasARetirar(arquivos, 2026, [1])).toEqual(['notas-2026-2.json'])
+  })
+})
+
+describe('situacaoDasNotas', () => {
+  const resumo = { senadores: [{ id: 1 }] } as SnapshotCeaps
+  const arquivo: NotasSenador = { versao: 1, ano: 2026, senador: 1, notas: [] }
+
+  it('mostra o arquivo de quem está no resumo do ano', () => {
+    expect(situacaoDasNotas(resumo, arquivo, 1)).toEqual({ estado: 'ok', arquivo })
+  })
+
+  it('ignora o arquivo antigo de quem saiu do resumo', () => {
+    expect(situacaoDasNotas(resumo, { ...arquivo, senador: 2 }, 2)).toEqual({ estado: 'sem-notas' })
+  })
+
+  it('sem o resumo, fica indisponível', () => {
+    expect(situacaoDasNotas(null, arquivo, 1)).toEqual({ estado: 'indisponivel' })
+  })
+
+  it('sem o arquivo, não há notas', () => {
+    expect(situacaoDasNotas(resumo, null, 1)).toEqual({ estado: 'sem-notas' })
+  })
 })
 
 describe('notas', () => {

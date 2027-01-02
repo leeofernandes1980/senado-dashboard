@@ -1,6 +1,6 @@
 /** Lançamentos de um senador num ano, cada um com o documento publicado pelo Senado. */
 import { nomeSemCpf, chaveFornecedor, cnpjDeEmpresa } from './detalhe'
-import { TIPO_NAO_INFORMADO, type DespesaCeaps } from './snapshot'
+import { TIPO_NAO_INFORMADO, type DespesaCeaps, type SnapshotCeaps } from './snapshot'
 
 export interface Nota {
   id: number
@@ -42,6 +42,24 @@ export function gerarNotas(ano: number, despesas: DespesaCeaps[]): NotasSenador[
     senador,
     notas: notas.sort((a, b) => (b.data ?? '').localeCompare(a.data ?? '') || b.id - a.id),
   }))
+}
+
+/** Arquivos `notas-{ano}-{id}.json` do ano cujo senador não está mais no conjunto gerado. */
+export function notasARetirar(arquivos: string[], ano: number, ids: Iterable<number>): string[] {
+  const atuais = new Set([...ids].map((id) => `notas-${ano}-${id}.json`))
+  const doAno = new RegExp(`^notas-${ano}-\\d+\\.json$`)
+  return arquivos.filter((a) => doAno.test(a) && !atuais.has(a))
+}
+
+/** O resumo do ano manda: um arquivo de notas antigo não vale para quem saiu dele. */
+export function situacaoDasNotas(
+  resumo: SnapshotCeaps | null,
+  arquivo: NotasSenador | null,
+  id: number
+): { estado: 'indisponivel' } | { estado: 'sem-notas' } | { estado: 'ok'; arquivo: NotasSenador } {
+  if (!resumo) return { estado: 'indisponivel' }
+  if (!arquivo || !resumo.senadores.some((s) => s.id === id)) return { estado: 'sem-notas' }
+  return { estado: 'ok', arquivo }
 }
 
 export function filtrarNotas(notas: Nota[], { mes, fornecedor }: { mes: number | null; fornecedor: string | null }) {
