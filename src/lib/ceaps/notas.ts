@@ -51,15 +51,18 @@ export function notasARetirar(arquivos: string[], ano: number, ids: Iterable<num
   return arquivos.filter((a) => doAno.test(a) && !atuais.has(a))
 }
 
-/** O resumo do ano manda: um arquivo de notas antigo não vale para quem saiu dele. */
+/**
+ * O resumo do ano manda: um arquivo de notas antigo não vale para quem saiu dele. Quem está no
+ * resumo tem arquivo gerado junto; se ele não veio, é falha da fonte.
+ */
 export function situacaoDasNotas(
   resumo: SnapshotCeaps | null,
   arquivo: NotasSenador | null,
   id: number
 ): { estado: 'indisponivel' } | { estado: 'sem-notas' } | { estado: 'ok'; arquivo: NotasSenador } {
   if (!resumo) return { estado: 'indisponivel' }
-  if (!arquivo || !resumo.senadores.some((s) => s.id === id)) return { estado: 'sem-notas' }
-  return { estado: 'ok', arquivo }
+  if (!resumo.senadores.some((s) => s.id === id)) return { estado: 'sem-notas' }
+  return arquivo ? { estado: 'ok', arquivo } : { estado: 'indisponivel' }
 }
 
 export function filtrarNotas(notas: Nota[], { mes, fornecedor }: { mes: number | null; fornecedor: string | null }) {
