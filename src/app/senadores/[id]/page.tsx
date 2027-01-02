@@ -13,7 +13,7 @@ import {
   formatarMoeda,
   situacaoDasDespesas,
 } from '@/lib/ceaps/leitura'
-import { buscarRecursos, situacaoDosRecursos } from '@/lib/recursos/leitura'
+import { anosDoPerfil, buscarRecursos, situacaoDosRecursos } from '@/lib/recursos/leitura'
 import { buscarEmExercicio, buscarPerfil, fotoSenador } from '@/lib/senado'
 
 export default async function PaginaSenador({
@@ -28,10 +28,16 @@ export default async function PaginaSenador({
 
   const indice = await buscarAnosPublicados()
   const publicados = indice ?? []
-  const [resumos, emExercicio, perfil] = await Promise.all([
+  // Os outros recursos existem antes da primeira despesa do ano: consultar também o ano corrente
+  const anoAtual = Number(
+    new Intl.DateTimeFormat('en', { timeZone: 'America/Sao_Paulo', year: 'numeric' }).format(new Date())
+  )
+  const anosConsultados = [...new Set([anoAtual, ...publicados])]
+  const [resumos, emExercicio, perfil, arquivos] = await Promise.all([
     Promise.all(publicados.map((a) => buscarSnapshot(a))),
     buscarEmExercicio(),
     buscarPerfil(id),
+    Promise.all(anosConsultados.map((a) => buscarRecursos(a))),
   ])
   const { comDespesa, anosComFalha, semDespesas } = situacaoDasDespesas(indice, resumos, id)
   const atual = emExercicio?.find((s) => s.id === id)
@@ -45,11 +51,23 @@ export default async function PaginaSenador({
   }
 
   const pedido = Number((await searchParams).ano)
-  const escolhido = comDespesa.find((d) => d.ano === pedido) ?? comDespesa[0]
-  const { nome, partido, uf } = atual ?? escolhido.senador
-  const [detalhe, recursos] = escolhido
-    ? await Promise.all([buscarDetalhe(escolhido.ano), buscarRecursos(escolhido.ano)])
-    : [null, null]
+  const { ano, anos } = anosDoPerfil(
+    pedido || null,
+    comDespesa.map((d) => d.ano),
+    anosConsultados.filter((_, i) => situacaoDosRecursos(arquivos[i], id).estado === 'ok')
+  )
+  const escolhido = comDespesa.find((d) => d.ano === ano)
+  const { nome, partido, uf } = atual ?? comDespesa[0].senador
+  const detalhe = escolhido ? await buscarDetalhe(escolhido.ano) : null
+
+  let avisoSemDespesas = 'Não há despesas da cota publicadas para este senador.'
+  if (semDespesas === 'indisponivel' || (ano !== null && (!indice || anosComFalha.includes(ano)))) {
+    avisoSemDespesas = 'Despesas da cota temporariamente indisponíveis.'
+  } else if (ano !== null) {
+    avisoSemDespesas = publicados.includes(ano)
+      ? `Não há despesas da cota publicadas para este senador em ${ano}.`
+      : `Ainda não há despesas da cota publicadas para ${ano}.`
+  }
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 p-4 sm:p-8">
@@ -73,35 +91,33 @@ export default async function PaginaSenador({
         </Link>
       </nav>
 
-      {!escolhido ? (
-        <p className="text-gray-600">
-          {semDespesas === 'indisponivel'
-            ? 'Despesas da cota temporariamente indisponíveis.'
-            : 'Não há despesas da cota publicadas para este senador.'}
-        </p>
-      ) : (
-        <>
-          {anosComFalha.length > 0 && (
-            <p className="text-sm text-amber-700">Não foi possível carregar os dados de: {anosComFalha.join(', ')}.</p>
-          )}
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-sm text-gray-500">Despesas da cota (CEAPS) em {escolhido.ano}</p>
-              <p className="text-3xl font-bold text-gray-800">{formatarMoeda(escolhido.senador.total)}</p>
-              <p className="text-xs text-gray-500">
-                {escolhido.senador.lancamentos} lançamentos. Atualizado em {formatarData(escolhido.geradoEm)}. Não
-                indicam irregularidade.
-              </p>
-            </div>
-            <SeletorAno id={id} ano={escolhido.ano} anos={comDespesa.map((d) => d.ano)} />
+      {anosComFalha.length > 0 && comDespesa.length > 0 && (
+        <p className="text-sm text-amber-700">Não foi possível carregar os dados de: {anosComFalha.join(', ')}.</p>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        {escolhido ? (
+          <div>
+            <p className="text-sm text-gray-500">Despesas da cota (CEAPS) em {escolhido.ano}</p>
+            <p className="text-3xl font-bold text-gray-800">{formatarMoeda(escolhido.senador.total)}</p>
+            <p className="text-xs text-gray-500">
+              {escolhido.senador.lancamentos} lançamentos. Atualizado em {formatarData(escolhido.geradoEm)}. Não indicam
+              irregularidade.
+            </p>
           </div>
-          <Despesas
-            enderecoNotas={`/senadores/${id}/notas?ano=${escolhido.ano}`}
-            porTipo={escolhido.senador.porTipo}
-            detalhe={detalheDoSenador(detalhe, escolhido.geradoEm, id)}
-          />
-          <Recursos ano={escolhido.ano} situacao={situacaoDosRecursos(recursos, id)} />
-        </>
+        ) : (
+          <p className="text-gray-600">{avisoSemDespesas}</p>
+        )}
+        {ano !== null && <SeletorAno id={id} ano={ano} anos={anos} />}
+      </div>
+      {escolhido && (
+        <Despesas
+          enderecoNotas={`/senadores/${id}/notas?ano=${escolhido.ano}`}
+          porTipo={escolhido.senador.porTipo}
+          detalhe={detalheDoSenador(detalhe, escolhido.geradoEm, id)}
+        />
+      )}
+      {ano !== null && (
+        <Recursos ano={ano} situacao={situacaoDosRecursos(arquivos[anosConsultados.indexOf(ano)] ?? null, id)} />
       )}
 
       {perfil ? (
