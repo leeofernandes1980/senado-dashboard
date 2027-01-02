@@ -7,6 +7,7 @@ import {
   buscarAnosPublicados,
   buscarDetalhe,
   buscarSnapshot,
+  detalheDoSenador,
   formatarData,
   formatarMoeda,
   situacaoDasDespesas,
@@ -92,7 +93,9 @@ export default async function PaginaSenador({
           </div>
           <Despesas
             enderecoNotas={`/senadores/${id}/notas?ano=${escolhido.ano}`}
-            porTipo={escolhido.senador.porTipo} detalhe={detalhe?.senadores[id] ?? null} />
+            porTipo={escolhido.senador.porTipo}
+            detalhe={detalheDoSenador(detalhe, escolhido.geradoEm, id)}
+          />
         </>
       )}
 
