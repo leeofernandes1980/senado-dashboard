@@ -33,8 +33,12 @@ describe('situacaoDasNotas', () => {
     expect(situacaoDasNotas(null, arquivo, 1)).toEqual({ estado: 'indisponivel' })
   })
 
-  it('sem o arquivo, não há notas', () => {
-    expect(situacaoDasNotas(resumo, null, 1)).toEqual({ estado: 'sem-notas' })
+  it('arquivo que não carregou de quem está no resumo é indisponibilidade', () => {
+    expect(situacaoDasNotas(resumo, null, 1)).toEqual({ estado: 'indisponivel' })
+  })
+
+  it('sem arquivo e fora do resumo, não há notas', () => {
+    expect(situacaoDasNotas(resumo, null, 2)).toEqual({ estado: 'sem-notas' })
   })
 })
 
