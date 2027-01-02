@@ -25,6 +25,8 @@ on:
       - src/lib/ceaps/**
       - scripts/votacoes/**
       - src/lib/votacoes/**
+      - scripts/recursos/**
+      - src/lib/recursos/**
       - src/lib/senado.ts
       - .github/workflows/ceaps.yml
 
@@ -86,6 +88,8 @@ jobs:
           FALHOU=0
           npx tsx scripts/ceaps/gerar-snapshot.ts --saida dados/ceaps $ARGS || FALHOU=1
           npx tsx scripts/votacoes/gerar-snapshot.ts --saida dados/ceaps $ARGS || FALHOU=1
+          # Depois da CEAPS: usa os senadores de cada ano que ela gravou
+          npx tsx scripts/recursos/gerar-snapshot.ts --saida dados/ceaps $ARGS || FALHOU=1
           exit $FALHOU
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
